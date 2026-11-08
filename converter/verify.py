@@ -1,7 +1,8 @@
 """Loader-equivalent verification of a Splash weight file.
 
 Mirrors what `WeightStore`/`WeightFile` enforce at load time
-(docs/SPLASH_FORMAT_SPEC.md §2, WeightStore.cpp:169-221):
+(docs/SPLASH_FORMAT_SPEC.md §2; Splash 1.3.0 runtime/model/WeightStore.cpp
+— 1.3.0 is the last package-capable engine release):
 
 - file size >= 16, a multiple of 16384, and >= header + one section
 - exact 8-byte magic; `layer` and `type` u32 little-endian must match

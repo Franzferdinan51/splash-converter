@@ -18,8 +18,11 @@ Provenance of each part:
               load and produce identical token ids on every probe tried.
 
 `verify_package` is the loader- *and* installer-equivalent harness (PLAN T5.5): it
-applies every rule in install/models.py:100-190 plus the per-file checks in
-converter/verify.py, re-hashes every artifact, and computes both fingerprints.
+applies every rule in Splash 1.3.0's install/legacy.py (validate_manifest /
+verify_artifacts — 1.3.0 is the last release whose installer accepts packages)
+plus the per-file checks in converter/verify.py, re-hashes every artifact, and
+computes both fingerprints. scripts/verify_with_engine.py runs the engine's own
+validator directly, for when a port is not proof enough.
 """
 
 from __future__ import annotations
@@ -101,7 +104,8 @@ def weight_records(root):
 
 
 def manifest_fingerprint(records) -> str:
-    """WeightStore.cpp:302-333 — sorted by path, tab-separated, v1 preamble."""
+    """Splash 1.3.0 WeightStore.cpp, weightManifestFingerprint — sorted by
+    path, tab-separated, v1 preamble."""
     lines = ["splash-packed-manifest-v1\n"]
     for rel, declared, magic, layer, type_ in sorted(records, key=lambda r: r[0]):
         lines.append(f"{rel}\t{declared}\t{magic}\t{layer}\t{type_}\n")
@@ -156,7 +160,7 @@ def write_manifest(root, manifest) -> str:
 # --- verification (T5.5) ----------------------------------------------------
 
 def _validate_manifest_rules(manifest):
-    """install/models.py:100-190, applied to a manifest dict."""
+    """Splash 1.3.0 install/legacy.py validate_manifest, applied to a dict."""
     fmt = manifest.get("format")
     if not isinstance(fmt, dict) or fmt.get("name") != "splash-packed-q4":
         raise PackageError("unsupported package format name")
