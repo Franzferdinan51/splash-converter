@@ -22,7 +22,9 @@ It writes nothing unless asked: the report goes to stdout, and
 `--out PATH` also writes the machine-readable sidecar (splash-prep.json)
 that a later packaging step can consume.
 
-Family facts below mirror incoai/splash install/families.py at 1.6.0 and
+Family facts below mirror incoai/splash install/families.py at 1.6.0,
+plus the Inkling-2-Mini family upstream added on main since
+(re-checked 2026-11-27), and
 the format redirect in install/models.py (PACKAGE_REPLACEMENTS). If
 upstream moves, re-check those two files — they are the source of truth.
 """
@@ -44,6 +46,11 @@ FAMILIES = {
     "Qwen3.5-122B-A10B": ("incoai/Ornith-1.5-122B-DFlash2", (1.0, 0.95, 20), True),
     "Qwen3.8-Flash-Next": ("incoai/Qwen3.8-Flash-Next-DFlash2", (1.0, 0.95, 20), True),
     "Flint": ("incoai/Flint-DFlash2", (1.0, 0.95, 20), False),
+    # Added upstream after the 1.6.0 snapshot this table mirrors (current
+    # install/families.py on main, re-checked 2026-11-27). Inkling 2's own
+    # sampling is temp 1.0 / top_p 1.0 / top_k 0 (INKLING2_SAMPLING, from
+    # its GGUF release), NOT the Qwen numbers.
+    "Inkling-2-Mini": ("incoai/Inkling-2-Mini-DFlash2", (1.0, 1.0, 0), True),
 }
 
 # install/models.py: legacy package format -> the MLX model upstream
@@ -123,6 +130,11 @@ def detect_family(config, source):
         return "Flint", facts, "architecture"
     if "flash" in joined and "next" in joined:
         return "Qwen3.8-Flash-Next", facts, "architecture"
+    if "inkling" in joined:
+        # Inkling 2 is an MoE (128 experts, 24 layers, ~26B): without this
+        # architecture check it falls into the MoE size-class branch below
+        # and comes out as Qwen3.6-35B-A3B with the wrong draft.
+        return "Inkling-2-Mini", facts, "architecture"
 
     if experts:
         # MoE families are told apart by size (docs/models.md).
@@ -219,7 +231,7 @@ def check(source, convert_to=None, log=print):
     if family is None:
         log(f"facts:     {facts}")
         log("verdict:   no Splash family matches this configuration.")
-        log("           modern Splash serves the five families in")
+        log("           modern Splash serves the families listed in")
         log("           install/families.py; this checkpoint is not one of them.")
         return report
 
