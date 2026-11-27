@@ -21,6 +21,7 @@ any field it leaves out.
 | Qwen3.5-122B-A10B (incl. its fine-tune Ornith-1.5-122B) | `incoai/Ornith-1.5-122B-DFlash2` | 1.0 / 0.95 / 20 | yes |
 | Qwen3.8-Flash-Next | `incoai/Qwen3.8-Flash-Next-DFlash2` | 1.0 / 0.95 / 20 | yes |
 | Flint | `incoai/Flint-DFlash2` | 1.0 / 0.95 / 20 | no — text only |
+| Inkling-2-Mini | `incoai/Inkling-2-Mini-DFlash2` | 1.0 / 1.0 / 0 | yes |
 
 The two MoE families (`qwen3_5_moe_text`) are told apart by size.
 Fine-tunes belong to their base model's family.
@@ -72,3 +73,25 @@ Splash, prep its own MLX/GGUF checkpoint; do not ship it a package.
 Packages still load where the runtime is Splash 1.3.0 — today, that is
 LM Studio's Splash backend. See the README's legacy route for building
 and verifying them.
+
+## 2026-11-27 field notes (Tess-4.5-26B-A3B, an Inkling-2-Mini fine-tune)
+
+- **LM Studio dropped legacy Splash packages entirely** (runtime-pack
+  update, 2026-11-27): loading one errors "Legacy Splash models are no
+  longer supported." The modern route in this document is the only route,
+  for LM Studio's Splash (Metal) pack (v1.7.3) as well as standalone.
+- **Build MLX targets with mlx_vlm, not mlx_lm.** mlx_lm fuses MoE experts
+  into stacked tensors; LM Studio's MLX engine rejects that layout
+  ("Unsupported Inkling 2 Mini format"). The accepted layout keys weights
+  under `language_model.` with per-expert `switch_mlp`. For the Inkling
+  family use mlx_vlm >= 0.8.1 (0.7.8 has no inkling2_loop support and its
+  inkling module crashes on `n_shared_experts = 0`), converting with
+  `-q --q-mode nvfp4 --q-group-size 16`.
+- **Strip MTP before converting**: remove `mtp_config` from the source
+  config.json and drop `mtp.safetensors`. The engine pairs its own
+  DFlash2 draft; MTP weights are never carried.
+- `processor_config.json` must be present in the converted folder or
+  standalone Splash refuses to serve.
+- Verified on an M5 Max (Tess-4.5-26B-A3B MLX 4-bit): Splash 1.7.3
+  decode ~110 tok/s, prefill ~3,100-4,300 tok/s, context 1,010,000;
+  LM Studio MLX engine ~42 tok/s.
